@@ -40,6 +40,14 @@ int main() {
     while (1) {
         struct sockaddr_in clientAddress;
         int clientAddressLength = sizeof(clientAddress);
+        char buffer[4096];
+        const char response[] =
+            "HTTP/1.1 200 OK\r\n"
+            "Content-Length: 2\r\n"
+            "Connection: close\r\n"
+            "\r\n"
+            "OK";
+        
         SOCKET clientSocket = accept(
             listenSocket,
             (struct sockaddr *)&clientAddress,
@@ -48,7 +56,25 @@ int main() {
         if (clientSocket == INVALID_SOCKET) {
             fprintf(stderr, "accept failed: %d\n", WSAGetLastError());
         } else {
-            
+            int received = recv(clientSocket, buffer, (int)sizeof(buffer), 0);
+            if (received == SOCKET_ERROR) {
+                fprintf(stderr, "recv failed: %d\n", WSAGetLastError());
+            } else if (received == 0) {
+                // The client closed the connection.
+                fprintf(stderr, "recv failed: The client closed the connection.\n");
+            } else {
+                // buffer contains received bytes, but is not automatically null-terminated.
+                int sent = send(
+                    clientSocket,
+                    response,
+                    (int)sizeof(response) - 1,
+                    0
+                );
+
+                if (sent == SOCKET_ERROR) {
+                    fprintf(stderr, "send failed: %d\n", WSAGetLastError());
+                }
+            }
             closesocket(clientSocket);
         }
     }

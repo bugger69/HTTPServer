@@ -23,8 +23,7 @@ int main() {
 
     if (listenSocket == INVALID_SOCKET) {
         fprintf(stderr, "socket failed: %d\n", WSAGetLastError());
-        WSACleanup();
-        return 1;
+        goto exit;
     }
 
     if (bind(listenSocket, (struct sockaddr *)&serverAddress,

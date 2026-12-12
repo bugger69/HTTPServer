@@ -14,5 +14,10 @@ int main() {
         return 1;
     }
 
+    // calling cleanup before exit
+    if (WSACleanup() == SOCKET_ERROR) {
+        fprintf(stderr, "WSACleanup failed: %d\n", WSAGetLastError());
+        return 1;
+    }
     return 0;
 }

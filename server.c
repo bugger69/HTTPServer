@@ -33,6 +33,11 @@ int main() {
         goto exit;
     }
 
+    if (listen(listenSocket, SOMAXCONN) == SOCKET_ERROR) {
+        fprintf(stderr, "listen failed: %d\n", WSAGetLastError());
+        goto exit;
+    }
+
 exit:
     // closing socket before exit
     if (closesocket(listenSocket) == SOCKET_ERROR) {

@@ -48,6 +48,7 @@ int main() {
             "\r\n"
             "OK";
         
+        fprintf(stdout, "Server running on port 80\n");
         SOCKET clientSocket = accept(
             listenSocket,
             (struct sockaddr *)&clientAddress,

@@ -6,11 +6,20 @@
 
 int main() {
     WSADATA wsaData;
+    SOCKET listenSocket;
+    int result;
 
-    int result = WSAStartup(MAKEWORD(2, 2), &wsaData);
+    result = WSAStartup(MAKEWORD(2, 2), &wsaData);
+    listenSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
 
     if (result != 0) {
         fprintf(stderr, "WSAStartup failed: %d\n", result);
+        return 1;
+    }
+
+    if (listenSocket == INVALID_SOCKET) {
+        fprintf(stderr, "socket failed: %d\n", WSAGetLastError());
+        WSACleanup();
         return 1;
     }
 

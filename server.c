@@ -7,10 +7,14 @@
 int main() {
     WSADATA wsaData;
     SOCKET listenSocket;
+    struct sockaddr_in serverAddress;
     int result;
 
     result = WSAStartup(MAKEWORD(2, 2), &wsaData);
     listenSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    serverAddress.sin_family = AF_INET;
+    serverAddress.sin_port = htons(80);
+    serverAddress.sin_addr.s_addr = htonl(INADDR_ANY);
 
     if (result != 0) {
         fprintf(stderr, "WSAStartup failed: %d\n", result);
@@ -23,11 +27,18 @@ int main() {
         return 1;
     }
 
+    if (bind(listenSocket, (struct sockaddr *)&serverAddress,
+         (int)sizeof(serverAddress)) == SOCKET_ERROR) {
+        fprintf(stderr, "bind failed: %d\n", WSAGetLastError());
+        goto exit;
+    }
+
+exit:
     // closing socket before exit
     if (closesocket(listenSocket) == SOCKET_ERROR) {
         fprintf(stderr, "closesocket failed: %d\n", WSAGetLastError());
     }
-    
+
     // calling cleanup before exit
     if (WSACleanup() == SOCKET_ERROR) {
         fprintf(stderr, "WSACleanup failed: %d\n", WSAGetLastError());

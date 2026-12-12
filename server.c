@@ -37,6 +37,22 @@ int main() {
         goto exit;
     }
 
+    while (1) {
+        struct sockaddr_in clientAddress;
+        int clientAddressLength = sizeof(clientAddress);
+        SOCKET clientSocket = accept(
+            listenSocket,
+            (struct sockaddr *)&clientAddress,
+            &clientAddressLength
+        );
+        if (clientSocket == INVALID_SOCKET) {
+            fprintf(stderr, "accept failed: %d\n", WSAGetLastError());
+        } else {
+            
+            closesocket(clientSocket);
+        }
+    }
+
 exit:
     // closing socket before exit
     if (closesocket(listenSocket) == SOCKET_ERROR) {

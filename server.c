@@ -23,6 +23,11 @@ int main() {
         return 1;
     }
 
+    // closing socket before exit
+    if (closesocket(listenSocket) == SOCKET_ERROR) {
+        fprintf(stderr, "closesocket failed: %d\n", WSAGetLastError());
+    }
+    
     // calling cleanup before exit
     if (WSACleanup() == SOCKET_ERROR) {
         fprintf(stderr, "WSACleanup failed: %d\n", WSAGetLastError());

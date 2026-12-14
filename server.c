@@ -4,6 +4,54 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
+char* getFileContents(char* filename, long *outsize) {
+    FILE *file = fopen(filename, "rb");
+
+    if (file == NULL) {
+        perror("fopen");
+        /* Handle the error */
+    }
+
+    if (fseek(file, 0, SEEK_END) != 0) {
+        perror("fseek");
+        fclose(file);
+        /* Handle the error */
+    }
+
+    long fileSize = ftell(file);
+    if (fileSize == -1L) {
+        perror("ftell");
+        fclose(file);
+        /* Handle the error */
+    }
+
+    if (fseek(file, 0, SEEK_SET) != 0) {
+        perror("fseek");
+        fclose(file);
+        /* Handle the error */
+    }
+
+    char* html = malloc(fileSize + 1);
+
+    if (html == NULL) {
+        perror("malloc");
+        /* Handle the error */
+    }
+
+    long bytesRead = fread(html, 1, fileSize, file);
+
+    if (bytesRead != fileSize) {
+        fprintf(stderr, "Could not read the entire file\n");
+        free(html);
+        /* Handle the error */
+    } else {
+        *outsize = (long)bytesRead;
+    }
+
+    fclose(file);
+    return html;
+}
+
 int main() {
     WSADATA wsaData;
     SOCKET listenSocket;
@@ -41,12 +89,8 @@ int main() {
         struct sockaddr_in clientAddress;
         int clientAddressLength = sizeof(clientAddress);
         char buffer[4096];
-        const char response[] =
-            "HTTP/1.1 200 OK\r\n"
-            "Content-Length: 2\r\n"
-            "Connection: close\r\n"
-            "\r\n"
-            "OK";
+        long outsize;
+        const char* response = getFileContents("index.html", &outsize);
         
         fprintf(stdout, "Server running on port 80\n");
         SOCKET clientSocket = accept(
@@ -68,7 +112,7 @@ int main() {
                 int sent = send(
                     clientSocket,
                     response,
-                    (int)sizeof(response) - 1,
+                    (int)outsize - 1,
                     0
                 );
 

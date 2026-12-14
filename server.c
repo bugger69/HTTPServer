@@ -89,8 +89,18 @@ int main() {
         struct sockaddr_in clientAddress;
         int clientAddressLength = sizeof(clientAddress);
         char buffer[4096];
+        char headers[256];
         long outsize;
         const char* response = getFileContents("index.html", &outsize);
+        int headerLength = snprintf(
+            headers, sizeof(headers),
+            "HTTP/1.1 200 OK\r\n"
+            "Content-Type: text/html; charset=utf-8\r\n"
+            "Content-Length: %ld\r\n"
+            "Connection: close\r\n"
+            "\r\n",
+            outsize
+        );
         
         fprintf(stdout, "Server running on port 80\n");
         SOCKET clientSocket = accept(
@@ -109,10 +119,11 @@ int main() {
                 fprintf(stderr, "recv failed: The client closed the connection.\n");
             } else {
                 // buffer contains received bytes, but is not automatically null-terminated.
-                int sent = send(
+                int sent = send(clientSocket, headers, headerLength, 0);
+                sent = send(
                     clientSocket,
                     response,
-                    (int)outsize - 1,
+                    (int)outsize,
                     0
                 );
 

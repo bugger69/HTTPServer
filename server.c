@@ -9,14 +9,14 @@ char* getFileContents(char* filename, long *outsize) {
 
     if (file == NULL) {
         perror("fopen");
-        outsize = -1;
+        *outsize = -1;
         /* Handle the error */
     }
 
     if (fseek(file, 0, SEEK_END) != 0) {
         perror("fseek");
         fclose(file);
-        outsize = -1;
+        *outsize = -1;
         /* Handle the error */
     }
 
@@ -24,14 +24,14 @@ char* getFileContents(char* filename, long *outsize) {
     if (fileSize == -1L) {
         perror("ftell");
         fclose(file);
-        outsize = -1;
+        *outsize = -1;
         /* Handle the error */
     }
 
     if (fseek(file, 0, SEEK_SET) != 0) {
         perror("fseek");
         fclose(file);
-        outsize = -1;
+        *outsize = -1;
         /* Handle the error */
     }
 
@@ -39,7 +39,7 @@ char* getFileContents(char* filename, long *outsize) {
 
     if (html == NULL) {
         perror("malloc");
-        outsize = -1;
+        *outsize = -1;
         /* Handle the error */
     }
 
@@ -48,7 +48,7 @@ char* getFileContents(char* filename, long *outsize) {
     if (bytesRead != fileSize) {
         fprintf(stderr, "Could not read the entire file\n");
         free(html);
-        outsize = -1;
+        *outsize = -1;
         /* Handle the error */
     } else {
         *outsize = (long)bytesRead;

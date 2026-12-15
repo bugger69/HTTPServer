@@ -9,12 +9,14 @@ char* getFileContents(char* filename, long *outsize) {
 
     if (file == NULL) {
         perror("fopen");
+        outsize = -1;
         /* Handle the error */
     }
 
     if (fseek(file, 0, SEEK_END) != 0) {
         perror("fseek");
         fclose(file);
+        outsize = -1;
         /* Handle the error */
     }
 
@@ -22,12 +24,14 @@ char* getFileContents(char* filename, long *outsize) {
     if (fileSize == -1L) {
         perror("ftell");
         fclose(file);
+        outsize = -1;
         /* Handle the error */
     }
 
     if (fseek(file, 0, SEEK_SET) != 0) {
         perror("fseek");
         fclose(file);
+        outsize = -1;
         /* Handle the error */
     }
 
@@ -35,6 +39,7 @@ char* getFileContents(char* filename, long *outsize) {
 
     if (html == NULL) {
         perror("malloc");
+        outsize = -1;
         /* Handle the error */
     }
 
@@ -43,6 +48,7 @@ char* getFileContents(char* filename, long *outsize) {
     if (bytesRead != fileSize) {
         fprintf(stderr, "Could not read the entire file\n");
         free(html);
+        outsize = -1;
         /* Handle the error */
     } else {
         *outsize = (long)bytesRead;
@@ -91,7 +97,7 @@ int main() {
         char buffer[4096];
         char headers[256];
         long outsize;
-        const char* response = getFileContents("index.html", &outsize);
+        const char* response;
         int headerLength = snprintf(
             headers, sizeof(headers),
             "HTTP/1.1 200 OK\r\n"
@@ -119,13 +125,33 @@ int main() {
                 fprintf(stderr, "recv failed: The client closed the connection.\n");
             } else {
                 // buffer contains received bytes, but is not automatically null-terminated.
-                int sent = send(clientSocket, headers, headerLength, 0);
-                sent = send(
-                    clientSocket,
-                    response,
-                    (int)outsize,
-                    0
-                );
+                int sent;
+                char method[16];
+                char target[2048];
+                char version[16];
+                char* filename;
+
+                buffer[received] = '\0';
+                if (sscanf(buffer, "%15s %2047s %15s", method, target, version) == 3) {
+                    target[strcspn(target, "?#")] = '\0';  // Remove query or fragment
+
+                    filename = strrchr(target, '/');
+                    filename = filename ? filename + 1 : target;
+                    filename = filename == NULL || filename[0] == '\0' ? "index.html" : filename;
+
+                    printf("Filename: %s\n", filename);
+                }
+                response = getFileContents(filename, &outsize);
+
+                if(outsize > 0) {
+                    sent = send(clientSocket, headers, headerLength, 0);
+                    sent = send(
+                        clientSocket,
+                        response,
+                        (int)outsize,
+                        0
+                    );
+                }
 
                 if (sent == SOCKET_ERROR) {
                     fprintf(stderr, "send failed: %d\n", WSAGetLastError());

@@ -96,7 +96,9 @@ int main() {
         int clientAddressLength = sizeof(clientAddress);
         char buffer[4096];
         char headers[256];
+        char errHd[256];
         long outsize;
+        long errsize;
         const char* response;
         int headerLength = snprintf(
             headers, sizeof(headers),
@@ -106,6 +108,11 @@ int main() {
             "Connection: close\r\n"
             "\r\n",
             outsize
+        );
+        int errSize = snprintf(
+            errHd, sizeof(errHd),
+            "HTTP/1.1 400 Not Found",
+            errsize
         );
         
         fprintf(stdout, "Server running on port 80\n");
@@ -151,6 +158,8 @@ int main() {
                         (int)outsize,
                         0
                     );
+                } else {
+                    sent = send(clientSocket, errHd, errSize, 0);
                 }
 
                 if (sent == SOCKET_ERROR) {

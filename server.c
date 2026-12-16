@@ -10,6 +10,7 @@ char* getFileContents(char* filename, long *outsize) {
     if (file == NULL) {
         perror("fopen");
         *outsize = -1;
+        return NULL;
         /* Handle the error */
     }
 
@@ -17,6 +18,7 @@ char* getFileContents(char* filename, long *outsize) {
         perror("fseek");
         fclose(file);
         *outsize = -1;
+        return NULL;
         /* Handle the error */
     }
 
@@ -25,6 +27,7 @@ char* getFileContents(char* filename, long *outsize) {
         perror("ftell");
         fclose(file);
         *outsize = -1;
+        return NULL;
         /* Handle the error */
     }
 
@@ -32,6 +35,7 @@ char* getFileContents(char* filename, long *outsize) {
         perror("fseek");
         fclose(file);
         *outsize = -1;
+        return NULL;
         /* Handle the error */
     }
 
@@ -40,6 +44,7 @@ char* getFileContents(char* filename, long *outsize) {
     if (html == NULL) {
         perror("malloc");
         *outsize = -1;
+        return NULL;
         /* Handle the error */
     }
 
@@ -49,6 +54,7 @@ char* getFileContents(char* filename, long *outsize) {
         fprintf(stderr, "Could not read the entire file\n");
         free(html);
         *outsize = -1;
+        return NULL;
         /* Handle the error */
     } else {
         *outsize = (long)bytesRead;
@@ -150,7 +156,7 @@ int main() {
                 }
                 response = getFileContents(filename, &outsize);
 
-                if(outsize > 0) {
+                if(response != NULL && outsize > 0) {
                     sent = send(clientSocket, headers, headerLength, 0);
                     sent = send(
                         clientSocket,

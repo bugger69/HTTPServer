@@ -106,25 +106,8 @@ int main() {
         const char *body = "File not found";
         long outsize;
         const char* response;
-        int headerLength = snprintf(
-            headers, sizeof(headers),
-            "HTTP/1.1 200 OK\r\n"
-            "Content-Type: text/html; charset=utf-8\r\n"
-            "Content-Length: %ld\r\n"
-            "Connection: close\r\n"
-            "\r\n",
-            outsize
-        );
-        int errHeadSize = snprintf(
-            errHd, sizeof(errHd),
-            "HTTP/1.1 404 Not Found\r\n"
-            "Content-Type: text/plain\r\n"
-            "Content-Length: %zu\r\n"
-            "Connection: close\r\n"
-            "\r\n",
-            strlen(body)
-        );
-
+        int headerLength;
+        int errHeadSize;
         
         fprintf(stdout, "Server running on port 80\n");
         SOCKET clientSocket = accept(
@@ -160,6 +143,24 @@ int main() {
                     printf("Filename: %s\n", filename);
                 }
                 response = getFileContents(filename, &outsize);
+                headerLength = snprintf(
+                    headers, sizeof(headers),
+                    "HTTP/1.1 200 OK\r\n"
+                    "Content-Type: text/html; charset=utf-8\r\n"
+                    "Content-Length: %ld\r\n"
+                    "Connection: close\r\n"
+                    "\r\n",
+                    outsize
+                );
+                errHeadSize = snprintf(
+                    errHd, sizeof(errHd),
+                    "HTTP/1.1 404 Not Found\r\n"
+                    "Content-Type: text/plain\r\n"
+                    "Content-Length: %zu\r\n"
+                    "Connection: close\r\n"
+                    "\r\n",
+                    strlen(body)
+                );
 
                 if(response != NULL && outsize > 0) {
                     sent = send(clientSocket, headers, headerLength, 0);

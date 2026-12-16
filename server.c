@@ -103,8 +103,8 @@ int main() {
         char buffer[4096];
         char headers[256];
         char errHd[256];
+        const char *body = "File not found";
         long outsize;
-        long errsize;
         const char* response;
         int headerLength = snprintf(
             headers, sizeof(headers),
@@ -115,11 +115,16 @@ int main() {
             "\r\n",
             outsize
         );
-        int errSize = snprintf(
+        int errHeadSize = snprintf(
             errHd, sizeof(errHd),
-            "HTTP/1.1 400 Not Found",
-            errsize
+            "HTTP/1.1 404 Not Found\r\n"
+            "Content-Type: text/plain\r\n"
+            "Content-Length: %zu\r\n"
+            "Connection: close\r\n"
+            "\r\n",
+            strlen(body)
         );
+
         
         fprintf(stdout, "Server running on port 80\n");
         SOCKET clientSocket = accept(
@@ -165,7 +170,8 @@ int main() {
                         0
                     );
                 } else {
-                    sent = send(clientSocket, errHd, errSize, 0);
+                    sent = send(clientSocket, errHd, errHeadSize, 0);
+                    sent = send(clientSocket, body, (int)strlen(body), 0);
                 }
 
                 if (sent == SOCKET_ERROR) {

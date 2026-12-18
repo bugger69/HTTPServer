@@ -64,6 +64,83 @@ char* getFileContents(char* filename, long *outsize) {
     return html;
 }
 
+int serveClient(SOCKET clientSocket) {
+    char buffer[4096];
+    char headers[256];
+    char errHd[256];
+    const char *body = "File not found";
+    long outsize;
+    const char* response;
+    int headerLength;
+    int errHeadSize;
+    
+    if (clientSocket == INVALID_SOCKET) {
+        fprintf(stderr, "accept failed: %d\n", WSAGetLastError());
+    } else {
+        int received = recv(clientSocket, buffer, (int)sizeof(buffer), 0);
+        if (received == SOCKET_ERROR) {
+            fprintf(stderr, "recv failed: %d\n", WSAGetLastError());
+        } else if (received == 0) {
+            // The client closed the connection.
+            fprintf(stderr, "recv failed: The client closed the connection.\n");
+        } else {
+            // buffer contains received bytes, but is not automatically null-terminated.
+            int sent;
+            char method[16];
+            char target[2048];
+            char version[16];
+            char* filename;
+            buffer[received] = '\0';
+            if (sscanf(buffer, "%15s %2047s %15s", method, target, version) == 3) {
+                target[strcspn(target, "?#")] = '\0';  // Remove query or fragment
+
+                filename = strrchr(target, '/');
+                filename = filename ? filename + 1 : target;
+                filename = filename == NULL || filename[0] == '\0' ? "index.html" : filename;
+
+                 printf("Filename: %s\n", filename);
+            }
+            response = getFileContents(filename, &outsize);
+            headerLength = snprintf(
+                headers, sizeof(headers),
+                "HTTP/1.1 200 OK\r\n"
+                "Content-Type: text/html; charset=utf-8\r\n"
+                "Content-Length: %ld\r\n"
+                "Connection: close\r\n"
+                "\r\n",
+                outsize
+            );
+            errHeadSize = snprintf(
+                errHd, sizeof(errHd),
+                "HTTP/1.1 404 Not Found\r\n"
+                "Content-Type: text/plain\r\n"
+                "Content-Length: %zu\r\n"
+                "Connection: close\r\n"
+                "\r\n",
+                strlen(body)
+            );
+
+            if(response != NULL && outsize > 0) {
+                sent = send(clientSocket, headers, headerLength, 0);
+                sent = send(
+                    clientSocket,
+                    response,
+                    (int)outsize,
+                    0
+                );
+            } else {
+                sent = send(clientSocket, errHd, errHeadSize, 0);
+                sent = send(clientSocket, body, (int)strlen(body), 0);
+            }
+
+            if (sent == SOCKET_ERROR) {
+                fprintf(stderr, "send failed: %d\n", WSAGetLastError());
+            }
+        }
+        closesocket(clientSocket);
+    }
+}
+
 int main() {
     WSADATA wsaData;
     SOCKET listenSocket;
@@ -100,14 +177,6 @@ int main() {
     while (1) {
         struct sockaddr_in clientAddress;
         int clientAddressLength = sizeof(clientAddress);
-        char buffer[4096];
-        char headers[256];
-        char errHd[256];
-        const char *body = "File not found";
-        long outsize;
-        const char* response;
-        int headerLength;
-        int errHeadSize;
         
         fprintf(stdout, "Server running on port 80\n");
         SOCKET clientSocket = accept(
@@ -115,72 +184,7 @@ int main() {
             (struct sockaddr *)&clientAddress,
             &clientAddressLength
         );
-        if (clientSocket == INVALID_SOCKET) {
-            fprintf(stderr, "accept failed: %d\n", WSAGetLastError());
-        } else {
-            int received = recv(clientSocket, buffer, (int)sizeof(buffer), 0);
-            if (received == SOCKET_ERROR) {
-                fprintf(stderr, "recv failed: %d\n", WSAGetLastError());
-            } else if (received == 0) {
-                // The client closed the connection.
-                fprintf(stderr, "recv failed: The client closed the connection.\n");
-            } else {
-                // buffer contains received bytes, but is not automatically null-terminated.
-                int sent;
-                char method[16];
-                char target[2048];
-                char version[16];
-                char* filename;
-
-                buffer[received] = '\0';
-                if (sscanf(buffer, "%15s %2047s %15s", method, target, version) == 3) {
-                    target[strcspn(target, "?#")] = '\0';  // Remove query or fragment
-
-                    filename = strrchr(target, '/');
-                    filename = filename ? filename + 1 : target;
-                    filename = filename == NULL || filename[0] == '\0' ? "index.html" : filename;
-
-                    printf("Filename: %s\n", filename);
-                }
-                response = getFileContents(filename, &outsize);
-                headerLength = snprintf(
-                    headers, sizeof(headers),
-                    "HTTP/1.1 200 OK\r\n"
-                    "Content-Type: text/html; charset=utf-8\r\n"
-                    "Content-Length: %ld\r\n"
-                    "Connection: close\r\n"
-                    "\r\n",
-                    outsize
-                );
-                errHeadSize = snprintf(
-                    errHd, sizeof(errHd),
-                    "HTTP/1.1 404 Not Found\r\n"
-                    "Content-Type: text/plain\r\n"
-                    "Content-Length: %zu\r\n"
-                    "Connection: close\r\n"
-                    "\r\n",
-                    strlen(body)
-                );
-
-                if(response != NULL && outsize > 0) {
-                    sent = send(clientSocket, headers, headerLength, 0);
-                    sent = send(
-                        clientSocket,
-                        response,
-                        (int)outsize,
-                        0
-                    );
-                } else {
-                    sent = send(clientSocket, errHd, errHeadSize, 0);
-                    sent = send(clientSocket, body, (int)strlen(body), 0);
-                }
-
-                if (sent == SOCKET_ERROR) {
-                    fprintf(stderr, "send failed: %d\n", WSAGetLastError());
-                }
-            }
-            closesocket(clientSocket);
-        }
+        serveClient(clientSocket);
     }
 
 exit:

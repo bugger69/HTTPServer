@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <process.h>
+#include <stdint.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
@@ -141,6 +143,12 @@ int serveClient(SOCKET clientSocket) {
     }
 }
 
+static unsigned __stdcall serveClientThread(void *arg) {
+    SOCKET clientSocket = (SOCKET)(uintptr_t)arg;
+    serveClient(clientSocket);
+    return 0;
+}
+
 int main() {
     WSADATA wsaData;
     SOCKET listenSocket;
@@ -184,7 +192,20 @@ int main() {
             (struct sockaddr *)&clientAddress,
             &clientAddressLength
         );
-        serveClient(clientSocket);
+        if (clientSocket == INVALID_SOCKET) {
+            fprintf(stderr, "accept failed: %d\n", WSAGetLastError());
+            continue;
+        }
+        uintptr_t thread = _beginthreadex(
+            NULL, 0, serveClientThread,
+            (void *)(uintptr_t)clientSocket, 0, NULL
+        );
+        if (thread == 0) {
+            fprintf(stderr, "Could not create client thread\n");
+            closesocket(clientSocket);
+        } else {
+            CloseHandle((HANDLE)thread);
+        }
     }
 
 exit:
